@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Smart Note-to-Reviewer &amp; Formula Sheet Builder</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & WARM NOTEBOOK PALETTE
+       ========================================================================== */
+    :root {
+      --bg-cream: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F2EFE9;
+      --bg-formula: #FFFBEB;
+      --border: #E2DDD5;
+      --border-strong: #CBD5E1;
+      --border-formula: #FDE68A;
+      --ink-primary: #1E293B;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --indigo: #4F46E5;
+      --indigo-dark: #4338CA;
+      --indigo-soft: #EEF2FF;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --rose: #E11D48;
+      --rose-soft: #FFE4E6;
+      --sky: #0284C7;
+      --sky-soft: #E0F2FE;
+      --violet: #7C3AED;
+      --violet-soft: #EDE9FE;
+      --shadow-sm: 0 1px 3px rgba(30, 41, 59, 0.06), 0 1px 2px rgba(30, 41, 59, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(30, 41, 59, 0.12), 0 4px 10px -2px rgba(30, 41, 59, 0.05);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-cream);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    svg.icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       2. HEADER & MASTERY BAR
+       ========================================================================== */
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: var(--indigo);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Touch-Friendly Buttons (Min 44px height) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1.5px solid transparent;
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--indigo-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .btn-amber-active {
+      background: var(--amber);
+      color: #FFFFFF !important;
+      border-color: var(--amber);
+    }
+
+    .btn-danger-soft {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: rgba(225, 29, 72, 0.25);
+    }
+
+    .btn-danger-confirm {
+      background: var(--rose);
+      color: #FFFFFF;
+      border-color: var(--rose);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    /* Mastery Progress Strip */
+    .progress-strip {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 16px 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       3. SUBJECT TABS BAR
+       ========================================================================== */
+    .subjects-nav {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subjects-scroll {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .subj-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1.5px solid var(--border);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .subj-tab:hover {
+      border-color: var(--indigo);
+      color: var(--ink-primary);
+    }
+
+    .subj-tab.active {
+      background: var(--indigo);
+      color: #FFFFFF;
+      border-color: var(--indigo);
+    }
+
+    .subj-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .subj-tab.active .subj-dot {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+    }
+
+    .subj-badge {
+      font-size: 0.74rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.08);
+    }
+
+    .subj-tab.active .subj-badge {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .subj-action-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1.5px solid var(--indigo);
+      white-space: nowrap;
+    }
+
+    .subj-edit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--ink-secondary);
+      border: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       4. MAIN WORKSPACE & FILTER TOOLBAR
+       ========================================================================== */
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 16px 64px 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 440px;
+    }
+
+    .search-wrap svg.icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 38px 9px 40px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.92rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-group {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .filter-btn {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .filter-btn.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    /* Self-Test Mode Banner */
+    .selftest-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--amber-soft);
+      border: 1.5px solid #FCD34D;
+      border-left: 5px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: #78350F;
+    }
+
+    .selftest-strip.visible {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       5. STUDY CARDS GRID & SELF-TEST OVERLAY
+       ========================================================================== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .study-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .study-card.mastered {
+      border-left: 5px solid var(--emerald);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-subject {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .badge-type {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+    }
+
+    .card-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 8px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+    }
+
+    .tool-btn:hover {
+      color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    .tool-btn.confirm-del {
+      background: var(--rose);
+      color: #FFFFFF;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.35;
+      margin-top: 8px;
+    }
+
+    .answer-box {
+      position: relative;
+      border-radius: var(--radius-md);
+      min-height: 68px;
+    }
+
+    .answer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .answer-box.is-hidden .answer-inner {
+      filter: blur(8px);
+      opacity: 0.25;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .reveal-cover {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      background: rgba(250, 248, 245, 0.65);
+      border: 1.5px dashed var(--amber);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      z-index: 4;
+    }
+
+    .answer-box.is-hidden .reveal-cover {
+      display: flex;
+    }
+
+    .reveal-btn {
+      min-height: 44px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--amber);
+      border: 2px solid var(--amber);
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .formula-block {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #92400E;
+      background: var(--bg-formula);
+      border: 1.5px solid var(--border-formula);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+
+    .explanation-block {
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tag-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .mastery-btn {
+      min-height: 40px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1.5px solid var(--border);
+    }
+
+    .mastery-btn.is-mastered {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .empty-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    /* ==========================================================================
+       6. MODALS, QUICK-TAP SUBJECT CHIPS & FILE UPLOAD
+       ========================================================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-panel.wide {
+      max-width: 680px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+    }
+
+    .field-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-cream);
+      font-size: 0.94rem;
+      color: var(--ink-primary);
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--indigo);
+      background: var(--bg-card);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .field-input.mono {
+      font-family: var(--font-mono);
+      background: var(--bg-formula);
+      border-color: var(--border-formula);
+      color: #92400E;
+      font-weight: 700;
+    }
+
+    textarea.field-input {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    /* Quick-Tap Subject Chips underneath Text Input */
+    .chip-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .subject-chip-btn {
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subject-chip-btn.selected {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: var(--indigo);
+    }
+
+    /* Color Swatches */
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .color-btn {
+      min-height: 40px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-btn.selected {
+      border-color: var(--ink-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Subject Management List */
+    .subj-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .subj-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    /* Upload / Paste Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .mode-tab {
+      min-height: 44px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--ink-secondary);
+    }
+
+    .mode-tab.active {
+      background: var(--bg-card);
+      color: var(--indigo);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Visible Native File Input Box (Never hidden so mobile/iframes allow it) */
+    .native-file-box {
+      border: 2px dashed var(--indigo);
+      background: var(--indigo-soft);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .native-file-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .iframe-notice {
+      font-size: 0.8rem;
+      color: var(--ink-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      line-height: 1.45;
+    }
+
+    /* Extracted Preview Checklist */
+    .preview-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1.5px solid var(--border);
+      display: none;
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preview-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .preview-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-cream);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .preview-card input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toast Banner */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 70;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       7. PRINT / PDF FORMULA SHEET STYLESHEET
+       ========================================================================== */
+    .print-banner {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: auto;
+        margin: 12mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+      }
+
+      .app-header,
+      .subjects-nav,
+      .toolbar,
+      .selftest-strip,
+      .card-tools,
+      .mastery-btn,
+      .reveal-cover,
+      .modal-overlay,
+      .toast {
+        display: none !important;
+      }
+
+      .print-banner {
+        display: block !important;
+        border-bottom: 2px solid #1E293B;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+
+      .workspace {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+      }
+
+      .study-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+      }
+
+      .answer-box.is-hidden .answer-inner {
+        filter: none !important;
+        opacity: 1 !important;
+      }
+
+      .formula-block {
+        background: #FFFBEB !important;
+        border: 1px solid #F59E0B !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .hide-xs {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER & MASTERY PROGRESS BAR
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h6"/>
+            <path d="M8 11h8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Smart Note-to-Reviewer</div>
+          <div class="brand-sub">Formula Sheet &amp; Active Recall Builder</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="openAddCardBtn">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>+ Add Card</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="openUploadModalBtn">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Upload / Paste Notes</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="toggleSelfTestBtn" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+          <span id="selfTestLabel">Self-Test Mode (Hide Answers)</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="printBtn">
+          <svg class="icon" viewBox="0 0 24 24">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span class="hide-xs">Print / PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="progress-strip">
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0 / 0 Mastered (0%)</div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       SUBJECT TABS BAR
+       ======================================================================== -->
+  <nav class="subjects-nav" aria-label="Subjects">
+    <div class="subjects-scroll" id="subjectTabsBar"></div>
+  </nav>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE
+       ======================================================================== -->
+  <main class="workspace">
+
+    <div class="print-banner">
+      <h1 id="printTitle" style="font-size:16pt;font-weight:800;">Study Reviewer &amp; Formula Sheet</h1>
+      <p id="printMeta" style="font-size:9.5pt;color:#475569;"></p>
+    </div>
+
+    <!-- Search & Status Filter Toolbar -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="icon" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search formulas, terms, definitions, or tags...">
+        <button type="button" class="search-clear" id="searchClearBtn" aria-label="Clear search">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="filter-group" role="group" aria-label="Filter status">
+          <button type="button" class="filter-btn active" data-status="all">All</button>
+          <button type="button" class="filter-btn" data-status="review">Needs Review</button>
+          <button type="button" class="filter-btn" data-status="mastered">Mastered</button>
+        </div>
+
+        <button type="button" class="btn btn-danger-soft btn-sm" id="clearSamplesBtn">
+          Clear Sample Cards
+        </button>
+      </div>
+    </div>
+
+    <!-- Self-Test Active Strip -->
+    <div class="selftest-strip" id="selfTestStrip">
+      <div>
+        <strong>Self-Test Mode Active:</strong> Formulas &amp; answers are blurred. Tap <em>Tap to Reveal Answer</em> on each card after testing yourself!
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="rehideBtn">Re-Hide All</button>
+    </div>
+
+    <!-- Study Cards Grid -->
+    <section class="cards-grid" id="cardsGrid" aria-live="polite"></section>
+  </main>
+
+  <!-- ========================================================================
+       MODAL 1: ADD / EDIT STUDY CARD (WITH DIRECT SUBJECT INPUT & CHIPS)
+       ======================================================================== -->
+  <div class="modal-overlay" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 class="modal-title" id="cardModalTitle">Add New Study Card</h2>
+        <button type="button" class="tool-btn" id="closeCardModalBtn" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="cardForm">
+        <input type="hidden" id="editCardId" value="">
+
+        <div class="field-group">
+          <label class="field-label" for="cardSubjectInput">Subject (Type new or tap below) *</label>
+          <input type="text" id="cardSubjectInput" class="field-input" placeholder="Write any subject (e.g., Biology, History, Physics)..." required autocomplete="off">
+          <div class="chip-picker" id="cardSubjectChips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cardTypeSelect">Card Type</label>
+          <select id="cardTypeSelect" class="field-input">
+            <option value="Formula">Formula</option>
+            <option value="Definition">Definition</option>
+            <option value="Concept">Concept</option>
+            <option value="Q&amp;A">Q&amp;A</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cardTitleInput">Title / Prompt / Question *</label>
+          <input type="text" id="cardTitleInput" class="field-input" placeholder="e.g., Basic Accounting Equation or Pythagorean Theorem" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cardFormulaInput">Highlighted Formula / Key Rule (Optional)</label>
+          <textarea id="cardFormulaInput" class="field-input mono" rows="2" placeholder="e.g., Assets = Liabilities + Owner's Equity"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cardAnswerInput">Answer / Explanation / Memory Tip *</label>
+          <textarea id="cardAnswerInput" class="field-input" rows="3" placeholder="Write the definition, step-by-step rule, or explanation..." required></textarea>
+        </div>
+
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label" for="cardTagsInput">Tags (Comma-separated)</label>
+          <input type="text" id="cardTagsInput" class="field-input" placeholder="e.g., exam-1, core-formula, chapter-2">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelCardModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitCardBtn">Save Study Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: NEW SUBJECT & EDIT SUBJECTS MODAL
+       ======================================================================== -->
+  <div class="modal-overlay" id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 class="modal-title" id="subjectModalTitle">New Subject &amp; Subject Manager</h2>
+        <button type="button" class="tool-btn" id="closeSubjectModalBtn" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="subjectForm">
+        <input type="hidden" id="editingSubjectOldName" value="">
+        <div class="field-group">
+          <label class="field-label" for="subjectNameInput" id="subjectInputLabel">Write Subject Name *</label>
+          <input type="text" id="subjectNameInput" class="field-input" placeholder="e.g., Organic Chemistry, World History, Economics..." required maxlength="45">
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Choose Color Badge</span>
+          <div class="color-row" id="subjectColorPicker"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelSubjEditBtn" style="display:none;">Cancel Edit</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="saveSubjectBtn">+ Create Subject</button>
+        </div>
+      </form>
+
+      <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+        <div class="field-label">Existing Subjects</div>
+        <div class="subj-list" id="manageSubjectsList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="doneSubjectModalBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: UPLOAD FILE & PASTE NOTES IMPORTER
+       ======================================================================== -->
+  <div class="modal-overlay" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <h2 class="modal-title" id="uploadModalTitle">Upload File or Paste Notes</h2>
+        <button type="button" class="tool-btn" id="closeUploadModalBtn" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Target Subject Input + Quick-Tap Subject Chips -->
+      <div class="field-group">
+        <label class="field-label" for="importSubjectInput">Assign Imported Cards to Subject (Type new or tap below)</label>
+        <input type="text" id="importSubjectInput" class="field-input" placeholder="Write any subject name or tap a pill below..." autocomplete="off">
+        <div class="chip-picker" id="importSubjectChips"></div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" id="tabBtnFile" role="tab" aria-selected="true">
+          Upload File (.txt, .md, .csv)
+        </button>
+        <button type="button" class="mode-tab" id="tabBtnPaste" role="tab" aria-selected="false">
+          Paste Text / Notes
+        </button>
+      </div>
+
+      <!-- Tab 1: Visible Native File Input -->
+      <div id="paneFile">
+        <div class="native-file-box">
+          <label class="field-label" for="nativeFileInput" style="color:var(--indigo);">Select a Study Notes File (.txt, .md, .csv, .json)</label>
+          <input type="file" id="nativeFileInput" class="native-file-input" accept=".txt,.md,.csv,.json,text/plain">
+          <div class="iframe-notice" id="fileStatusBanner">
+            <strong>Tip for Preview Frames:</strong> Tap <em>Choose File</em> above to pick a file from your device. If your browser's embedded preview frame blocks local file pickers, tap <strong>Paste Text / Notes</strong> right above to paste your notes directly!
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Paste Text / Notes -->
+      <div id="panePaste" style="display:none;">
+        <div class="field-group" style="margin-bottom:8px;">
+          <label class="field-label" for="pasteNotesInput">Paste Notes, Definitions, or Formulas</label>
+          <textarea id="pasteNotesInput" class="field-input" rows="5" placeholder="Paste any study notes here! Supported formats:&#10;• Term : Definition&#10;• Formula Name = Expression&#10;• Q: Question? / A: Answer&#10;• ## Heading followed by notes&#10;• Bullet points (- or •)"></textarea>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">
+          <button type="button" class="btn btn-secondary btn-sm" id="loadSamplePasteBtn">Fill Sample Notes</button>
+          <button type="button" class="btn btn-primary btn-sm" id="extractPasteBtn">Extract Study Cards</button>
+        </div>
+      </div>
+
+      <!-- Live Extracted Cards Checklist Preview -->
+      <div class="preview-box" id="previewSection">
+        <div class="preview-bar">
+          <span style="font-size:0.86rem;font-weight:800;" id="previewCountLabel">0 cards extracted</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="selectAllPreviewBtn">Select All</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="clearAllPreviewBtn">Unselect All</button>
+          </div>
+        </div>
+        <div class="preview-items" id="previewItemsList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelUploadModalBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmImportBtn" disabled>Import Selected Cards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. SAFE STORAGE WRAPPER (IN-MEMORY FALLBACK FOR SANDBOXED IFRAMES)
+         ======================================================================== */
+      const STORAGE_KEY = 'smart_reviewer_sandbox_safe_v2';
+      let memoryFallbackStore = null;
+
+      function readStore() {
+        try {
+          if (typeof window.localStorage !== 'undefined') {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) return JSON.parse(raw);
+          }
+        } catch (err) {
+          // Blocked in sandboxed iframe; fall back to memoryFallbackStore
+        }
+        return memoryFallbackStore;
+      }
+
+      function writeStore(dataObj) {
+        memoryFallbackStore = JSON.parse(JSON.stringify(dataObj));
+        try {
+          if (typeof window.localStorage !== 'undefined') {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+          }
+        } catch (err) {
+          // Ignore storage quota/security errors in restricted frames
+        }
+      }
+
+      /* ========================================================================
+         2. COLOR TOKENS & STARTER DATA
+         ======================================================================== */
+      const COLOR_OPTIONS = [
+        { id: 'indigo', label: 'Indigo', hex: '#4F46E5', bg: '#EEF2FF' },
+        { id: 'emerald', label: 'Emerald', hex: '#059669', bg: '#ECFDF5' },
+        { id: 'amber', label: 'Amber', hex: '#D97706', bg: '#FEF3C7' },
+        { id: 'rose', label: 'Rose', hex: '#E11D48', bg: '#FFE4E6' },
+        { id: 'sky', label: 'Sky', hex: '#0284C7', bg: '#E0F2FE' },
+        { id: 'violet', label: 'Violet', hex: '#7C3AED', bg: '#EDE9FE' }
+      ];
+
+      const DEFAULT_SUBJECTS = [
+        { name: 'Accounting', colorId: 'indigo' },
+        { name: 'Mathematics', colorId: 'sky' },
+        { name: 'Science', colorId: 'emerald' }
+      ];
+
+      const STARTER_CARDS = [
+        {
+          id: 'sample-1',
+          isSample: true,
+          subject: 'Accounting',
+          type: 'Formula',
+          title: 'Basic Accounting Equation',
+          formula: "Assets = Liabilities + Owner's Equity",
+          answer: 'Every business transaction keeps this equation in balance. Assets are resources owned, Liabilities are obligations owed to creditors, and Owner’s Equity is the owner’s residual claim.',
+          tags: ['fundamentals', 'balance-sheet'],
+          mastered: true
+        },
+        {
+          id: 'sample-2',
+          isSample: true,
+          subject: 'Accounting',
+          type: 'Concept',
+          title: 'Normal Balances (DEAD CLIC Rule)',
+          formula: 'Debit Increases: Expenses, Assets, Drawings\nCredit Increases: Liabilities, Income, Capital',
+          answer: 'Use DEAD CLIC to quickly remember which accounts increase on the Debit side versus the Credit side when recording journal entries.',
+          tags: ['journal-entries', 'memory-trick'],
+          mastered: false
+        },
+        {
+          id: 'sample-3',
+          isSample: true,
+          subject: 'Mathematics',
+          type: 'Formula',
+          title: 'Quadratic Formula',
+          formula: 'x = (-b ± √(b² - 4ac)) / 2a',
+          answer: 'Finds the roots of any quadratic equation written in standard form ax² + bx + c = 0 (where a ≠ 0). The discriminant (b² - 4ac) tells how many real solutions exist.',
+          tags: ['algebra', 'equations'],
+          mastered: false
+        },
+        {
+          id: 'sample-4',
+          isSample: true,
+          subject: 'Mathematics',
+          type: 'Formula',
+          title: 'Compound Interest Formula',
+          formula: 'A = P (1 + r/n)^(nt)',
+          answer: 'A = final amount, P = initial principal, r = annual interest rate (decimal), n = compounds per year, and t = time in years.',
+          tags: ['finance-math', 'exponents'],
+          mastered: true
+        },
+        {
+          id: 'sample-5',
+          isSample: true,
+          subject: 'Science',
+          type: 'Definition',
+          title: 'Newton’s Second Law of Motion',
+          formula: 'F = m × a',
+          answer: 'The acceleration of an object depends directly upon the net force acting upon it (in Newtons) and inversely upon the mass of the object (in kilograms).',
+          tags: ['physics', 'mechanics'],
+          mastered: false
+        },
+        {
+          id: 'sample-6',
+          isSample: true,
+          subject: 'Science',
+          type: 'Q&A',
+          title: 'What is the primary role of Mitochondria?',
+          formula: 'C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP',
+          answer: 'Mitochondria carry out cellular respiration, converting nutrients and oxygen into ATP (adenosine triphosphate), the usable energy currency of eukaryotic cells.',
+          tags: ['biology', 'cell-structure'],
+          mastered: false
+        }
+      ];
+
+      /* ========================================================================
+         3. APPLICATION STATE
+         ======================================================================== */
+      let state = {
+        subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+        cards: JSON.parse(JSON.stringify(STARTER_CARDS)),
+        activeSubject: 'All Subjects',
+        statusFilter: 'all',
+        searchQuery: '',
+        selfTestMode: false,
+        revealedIds: new Set()
+      };
+
+      let selectedColorId = 'indigo';
+      let extractedCandidates = [];
+      let pendingDeleteCardId = null;
+      let pendingClearSamples = false;
+
+      function loadState() {
+        const saved = readStore();
+        if (saved && Array.isArray(saved.subjects) && Array.isArray(saved.cards)) {
+          state.subjects = saved.subjects;
+          state.cards = saved.cards;
+        }
+      }
+
+      function persistState() {
+        writeStore({
+          subjects: state.subjects,
+          cards: state.cards
+        });
+      }
+
+      function getColorMeta(colorId) {
+        return COLOR_OPTIONS.find(c => c.id === colorId) || COLOR_OPTIONS[0];
+      }
+
+      function getSubjectColorMeta(subjectName) {
+        const found = state.subjects.find(s => s.name.toLowerCase() === subjectName.toLowerCase());
+        if (found) return getColorMeta(found.colorId);
+        let hash = 0;
+        for (let i = 0; i < subjectName.length; i++) {
+          hash = subjectName.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return COLOR_OPTIONS[Math.abs(hash) % COLOR_OPTIONS.length];
+      }
+
+      function ensureSubject(rawName, colorId) {
+        const clean = (rawName || '').trim();
+        if (!clean) return 'General Notes';
+        const existing = state.subjects.find(s => s.name.toLowerCase() === clean.toLowerCase());
+        if (existing) {
+          if (colorId) existing.colorId = colorId;
+          return existing.name;
+        }
+        const assignedColor = colorId || COLOR_OPTIONS[state.subjects.length % COLOR_OPTIONS.length].id;
+        state.subjects.push({ name: clean, colorId: assignedColor });
+        return clean;
+      }
+
+      /* ========================================================================
+         4. RENDERING FUNCTIONS
+         ======================================================================== */
+      function renderProgress() {
+        const scoped = state.activeSubject === 'All Subjects'
+          ? state.cards
+          : state.cards.filter(c => c.subject === state.activeSubject);
+        const total = scoped.length;
+        const mastered = scoped.filter(c => c.mastered).length;
+        const pct = total === 0 ? 0 : Math.round((mastered / total) * 100);
+
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressText').textContent = `${mastered} / ${total} Mastered (${pct}%)`;
+      }
+
+      function renderSubjectTabs() {
+        const bar = document.getElementById('subjectTabsBar');
+        bar.innerHTML = '';
+
+        // "All Subjects" tab
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'subj-tab' + (state.activeSubject === 'All Subjects' ? ' active' : '');
+        allBtn.innerHTML = `<span>All Subjects</span><span class="subj-badge">${state.cards.length}</span>`;
+        allBtn.addEventListener('click', () => {
+          state.activeSubject = 'All Subjects';
+          renderAll();
+        });
+        bar.appendChild(allBtn);
+
+        // Each subject tab
+        state.subjects.forEach(subj => {
+          const count = state.cards.filter(c => c.subject === subj.name).length;
+          const color = getColorMeta(subj.colorId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'subj-tab' + (state.activeSubject === subj.name ? ' active' : '');
+          btn.innerHTML = `
+            <span class="subj-dot" style="background:${color.hex};"></span>
+            <span>${escapeHtml(subj.name)}</span>
+            <span class="subj-badge">${count}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.activeSubject = subj.name;
+            renderAll();
+          });
+          bar.appendChild(btn);
+        });
+
+        // + New Subject pill
+        const newSubjBtn = document.createElement('button');
+        newSubjBtn.type = 'button';
+        newSubjBtn.className = 'subj-action-pill';
+        newSubjBtn.innerHTML = `
+          <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>+ New Subject</span>
+        `;
+        newSubjBtn.addEventListener('click', () => openSubjectModal(true));
+        bar.appendChild(newSubjBtn);
+
+        // Edit Subjects pill
+        const editSubjBtn = document.createElement('button');
+        editSubjBtn.type = 'button';
+        editSubjBtn.className = 'subj-edit-pill';
+        editSubjBtn.innerHTML = `
+          <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Edit Subjects</span>
+        `;
+        editSubjBtn.addEventListener('click', () => openSubjectModal(false));
+        bar.appendChild(editSubjBtn);
+      }
+
+      function renderSubjectChips(containerId, inputId) {
+        const wrap = document.getElementById(containerId);
+        const input = document.getElementById(inputId);
+        if (!wrap || !input) return;
+
+        wrap.innerHTML = '';
+        const currentVal = input.value.trim().toLowerCase();
+
+        state.subjects.forEach(subj => {
+          const color = getColorMeta(subj.colorId);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'subject-chip-btn' + (currentVal === subj.name.toLowerCase() ? ' selected' : '');
+          chip.innerHTML = `<span class="subj-dot" style="background:${color.hex};width:8px;height:8px;"></span><span>${escapeHtml(subj.name)}</span>`;
+          chip.addEventListener('click', () => {
+            input.value = subj.name;
+            renderSubjectChips(containerId, inputId);
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      function getVisibleCards() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.cards.filter(card => {
+          if (state.activeSubject !== 'All Subjects' && card.subject !== state.activeSubject) {
+            return false;
+          }
+          if (state.statusFilter === 'mastered' && !card.mastered) return false;
+          if (state.statusFilter === 'review' && card.mastered) return false;
+          if (q) {
+            const blob = [
+              card.subject,
+              card.type,
+              card.title,
+              card.formula,
+              card.answer,
+              ...(card.tags || [])
+            ].join(' ').toLowerCase();
+            if (!blob.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderCards() {
+        const grid = document.getElementById('cardsGrid');
+        const cards = getVisibleCards();
+
+        // Update print header metadata
+        document.getElementById('printTitle').textContent =
+          state.activeSubject === 'All Subjects'
+            ? 'Complete Study Reviewer & Formula Sheet'
+            : `${state.activeSubject} — Formula & Reviewer Sheet`;
+        document.getElementById('printMeta').textContent =
+          `${cards.length} card${cards.length === 1 ? '' : 's'} • Generated ${new Date().toLocaleDateString()}`;
+
+        // Update Clear Sample Cards button visibility
+        const sampleCount = state.cards.filter(c => c.isSample).length;
+        const clearBtn = document.getElementById('clearSamplesBtn');
+        if (sampleCount > 0) {
+          clearBtn.style.display = 'inline-flex';
+          clearBtn.textContent = pendingClearSamples
+            ? `Tap Again to Clear (${sampleCount})`
+            : `Clear Sample Cards (${sampleCount})`;
+          clearBtn.className = pendingClearSamples
+            ? 'btn btn-danger-confirm btn-sm'
+            : 'btn btn-danger-soft btn-sm';
+        } else {
+          clearBtn.style.display = 'none';
+        }
+
+        grid.innerHTML = '';
+
+        if (cards.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-box';
+          empty.innerHTML = `
+            <h3 style="font-size:1.08rem;font-weight:800;margin-bottom:6px;">No study cards found here</h3>
+            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:16px;">Add a new card manually or upload/paste your study notes to auto-generate cards.</p>
+          `;
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn btn-primary';
+          addBtn.textContent = '+ Add Study Card';
+          addBtn.addEventListener('click', () => openCardModal(null));
+          empty.appendChild(addBtn);
+          grid.appendChild(empty);
+          return;
+        }
+
+        cards.forEach(card => {
+          const color = getSubjectColorMeta(card.subject);
+          const isHidden = state.selfTestMode && !state.revealedIds.has(card.id);
+          const isConfirmingDel = pendingDeleteCardId === card.id;
+
+          const article = document.createElement('article');
+          article.className = 'study-card' + (card.mastered ? ' mastered' : '');
+
+          // Top section
+          const topDiv = document.createElement('div');
+          const headerDiv = document.createElement('div');
+          headerDiv.className = 'card-header';
+
+          const badgesDiv = document.createElement('div');
+          badgesDiv.className = 'card-badges';
+          badgesDiv.innerHTML = `
+            <span class="badge-subject" style="background:${color.bg};color:${color.hex};border-color:${color.hex}33;">${escapeHtml(card.subject)}</span>
+            <span class="badge-type">${escapeHtml(card.type)}</span>
+          `;
+
+          const toolsDiv = document.createElement('div');
+          toolsDiv.className = 'card-tools';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'tool-btn';
+          editBtn.setAttribute('aria-label', 'Edit card');
+          editBtn.innerHTML = `<svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+          editBtn.addEventListener('click', () => openCardModal(card));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'tool-btn' + (isConfirmingDel ? ' confirm-del' : '');
+          delBtn.setAttribute('aria-label', 'Delete card');
+          if (isConfirmingDel) {
+            delBtn.textContent = 'Confirm?';
+          } else {
+            delBtn.innerHTML = `<svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+          }
+          delBtn.addEventListener('click', () => {
+            if (pendingDeleteCardId === card.id) {
+              state.cards = state.cards.filter(c => c.id !== card.id);
+              pendingDeleteCardId = null;
+              persistState();
+              renderAll();
+              showToast('Card deleted.');
+            } else {
+              pendingDeleteCardId = card.id;
+              renderCards();
+              setTimeout(() => {
+                if (pendingDeleteCardId === card.id) {
+                  pendingDeleteCardId = null;
+                  renderCards();
+                }
+              }, 3500);
+            }
+          });
+
+          toolsDiv.appendChild(editBtn);
+          toolsDiv.appendChild(delBtn);
+          headerDiv.appendChild(badgesDiv);
+          headerDiv.appendChild(toolsDiv);
+
+          const titleEl = document.createElement('h3');
+          titleEl.className = 'card-title';
+          titleEl.textContent = card.title;
+
+          topDiv.appendChild(headerDiv);
+          topDiv.appendChild(titleEl);
+
+          // Answer & Formula section
+          const answerBox = document.createElement('div');
+          answerBox.className = 'answer-box' + (isHidden ? ' is-hidden' : '');
+
+          const revealCover = document.createElement('div');
+          revealCover.className = 'reveal-cover';
+          const revealBtn = document.createElement('button');
+          revealBtn.type = 'button';
+          revealBtn.className = 'reveal-btn';
+          revealBtn.innerHTML = `
+            <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Tap to Reveal Answer</span>
+          `;
+          revealBtn.addEventListener('click', () => {
+            state.revealedIds.add(card.id);
+            renderCards();
+          });
+          revealCover.appendChild(revealBtn);
+
+          const answerInner = document.createElement('div');
+          answerInner.className = 'answer-inner';
+
+          if (card.formula && card.formula.trim()) {
+            const fBlock = document.createElement('div');
+            fBlock.className = 'formula-block';
+            fBlock.textContent = card.formula;
+            answerInner.appendChild(fBlock);
+          }
+
+          const eBlock = document.createElement('div');
+          eBlock.className = 'explanation-block';
+          eBlock.textContent = card.answer;
+          answerInner.appendChild(eBlock);
+
+          answerBox.appendChild(revealCover);
+          answerBox.appendChild(answerInner);
+
+          // Footer section
+          const footerDiv = document.createElement('div');
+          footerDiv.className = 'card-footer';
+
+          const tagRow = document.createElement('div');
+          tagRow.className = 'tag-row';
+          (card.tags || []).filter(Boolean).forEach(t => {
+            const span = document.createElement('span');
+            span.className = 'tag-pill';
+            span.textContent = '#' + t;
+            tagRow.appendChild(span);
+          });
+
+          const masteryBtn = document.createElement('button');
+          masteryBtn.type = 'button';
+          masteryBtn.className = 'mastery-btn' + (card.mastered ? ' is-mastered' : '');
+          masteryBtn.innerHTML = card.mastered
+            ? `<svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span>Mastered</span>`
+            : `<svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg><span>Needs Review</span>`;
+          masteryBtn.addEventListener('click', () => {
+            card.mastered = !card.mastered;
+            persistState();
+            renderProgress();
+            renderCards();
+            showToast(card.mastered ? 'Marked as Mastered!' : 'Moved to Needs Review');
+          });
+
+          footerDiv.appendChild(tagRow);
+          footerDiv.appendChild(masteryBtn);
+
+          article.appendChild(topDiv);
+          article.appendChild(answerBox);
+          article.appendChild(footerDiv);
+          grid.appendChild(article);
+        });
+      }
+
+      function renderAll() {
+        renderProgress();
+        renderSubjectTabs();
+        renderCards();
+      }
+
+      /* ========================================================================
+         5. ADD / EDIT STUDY CARD MODAL
+         ======================================================================== */
+      function openCardModal(cardToEdit) {
+        const modal = document.getElementById('cardModal');
+        const form = document.getElementById('cardForm');
+        form.reset();
+
+        if (cardToEdit) {
+          document.getElementById('cardModalTitle').textContent = 'Edit Study Card';
+          document.getElementById('submitCardBtn').textContent = 'Update Study Card';
+          document.getElementById('editCardId').value = cardToEdit.id;
+          document.getElementById('cardSubjectInput').value = cardToEdit.subject;
+          document.getElementById('cardTypeSelect').value = cardToEdit.type || 'Formula';
+          document.getElementById('cardTitleInput').value = cardToEdit.title;
+          document.getElementById('cardFormulaInput').value = cardToEdit.formula || '';
+          document.getElementById('cardAnswerInput').value = cardToEdit.answer || '';
+          document.getElementById('cardTagsInput').value = (cardToEdit.tags || []).join(', ');
+        } else {
+          document.getElementById('cardModalTitle').textContent = 'Add New Study Card';
+          document.getElementById('submitCardBtn').textContent = 'Save Study Card';
+          document.getElementById('editCardId').value = '';
+          document.getElementById('cardSubjectInput').value =
+            state.activeSubject !== 'All Subjects'
+              ? state.activeSubject
+              : (state.subjects[0] ? state.subjects[0].name : '');
+        }
+
+        renderSubjectChips('cardSubjectChips', 'cardSubjectInput');
+        modal.classList.add('open');
+      }
+
+      function closeCardModal() {
+        document.getElementById('cardModal').classList.remove('open');
+      }
+
+      /* ========================================================================
+         6. NEW SUBJECT & SUBJECT MANAGER MODAL
+         ======================================================================== */
+      function renderColorPicker() {
+        const row = document.getElementById('subjectColorPicker');
+        row.innerHTML = '';
+        COLOR_OPTIONS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'color-btn' + (selectedColorId === c.id ? ' selected' : '');
+          btn.style.background = c.bg;
+          btn.style.color = c.hex;
+          btn.innerHTML = `<span class="subj-dot" style="background:${c.hex};"></span><span>${c.label}</span>`;
+          btn.addEventListener('click', () => {
+            selectedColorId = c.id;
+            renderColorPicker();
+          });
+          row.appendChild(btn);
+        });
+      }
+
+      function resetSubjectForm() {
+        document.getElementById('editingSubjectOldName').value = '';
+        document.getElementById('subjectInputLabel').textContent = 'Write Subject Name *';
+        document.getElementById('subjectNameInput').value = '';
+        document.getElementById('saveSubjectBtn').textContent = '+ Create Subject';
+        document.getElementById('cancelSubjEditBtn').style.display = 'none';
+        selectedColorId = COLOR_OPTIONS[state.subjects.length % COLOR_OPTIONS.length].id;
+        renderColorPicker();
+      }
+
+      function renderManageSubjectsList() {
+        const list = document.getElementById('manageSubjectsList');
+        list.innerHTML = '';
+
+        state.subjects.forEach(subj => {
+          const color = getColorMeta(subj.colorId);
+          const count = state.cards.filter(c => c.subject === subj.name).length;
+
+          const row = document.createElement('div');
+          row.className = 'subj-row';
+
+          const left = document.createElement('div');
+          left.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;';
+          left.innerHTML = `
+            <span class="subj-dot" style="background:${color.hex};"></span>
+            <strong style="font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(subj.name)}</strong>
+            <span class="subj-badge">${count}</span>
+          `;
+
+          const right = document.createElement('div');
+          right.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+
+          const renameBtn = document.createElement('button');
+          renameBtn.type = 'button';
+          renameBtn.className = 'btn btn-secondary btn-sm';
+          renameBtn.textContent = 'Edit';
+          renameBtn.addEventListener('click', () => {
+            document.getElementById('editingSubjectOldName').value = subj.name;
+            document.getElementById('subjectInputLabel').textContent = `Edit Subject "${subj.name}"`;
+            document.getElementById('subjectNameInput').value = subj.name;
+            document.getElementById('saveSubjectBtn').textContent = 'Save Changes';
+            document.getElementById('cancelSubjEditBtn').style.display = 'inline-flex';
+            selectedColorId = subj.colorId;
+            renderColorPicker();
+            document.getElementById('subjectNameInput').focus();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger-soft btn-sm';
+          delBtn.textContent = 'Delete';
+          let confirmingSubj = false;
+          delBtn.addEventListener('click', () => {
+            if (state.subjects.length <= 1) {
+              showToast('Keep at least one subject.');
+              return;
+            }
+            if (!confirmingSubj) {
+              confirmingSubj = true;
+              delBtn.textContent = 'Confirm?';
+              delBtn.className = 'btn btn-danger-confirm btn-sm';
+              return;
+            }
+            const fallback = state.subjects.find(s => s.name !== subj.name).name;
+            state.subjects = state.subjects.filter(s => s.name !== subj.name);
+            state.cards.forEach(c => {
+              if (c.subject === subj.name) c.subject = fallback;
+            });
+            if (state.activeSubject === subj.name) {
+              state.activeSubject = 'All Subjects';
+            }
+            persistState();
+            renderAll();
+            renderManageSubjectsList();
+            showToast(`Deleted "${subj.name}"`);
+          });
+
+          right.appendChild(renameBtn);
+          right.appendChild(delBtn);
+          row.appendChild(left);
+          row.appendChild(right);
+          list.appendChild(row);
+        });
+      }
+
+      function openSubjectModal(focusInput) {
+        resetSubjectForm();
+        renderManageSubjectsList();
+        document.getElementById('subjectModal').classList.add('open');
+        if (focusInput) {
+          setTimeout(() => document.getElementById('subjectNameInput').focus(), 60);
+        }
+      }
+
+      function closeSubjectModal() {
+        document.getElementById('subjectModal').classList.remove('open');
+      }
+
+      /* ========================================================================
+         7. SMART NOTES PARSER & UPLOAD / PASTE IMPORTER
+         ======================================================================== */
+      function parseNotesIntoCards(rawText, fileName) {
+        const text = (rawText || '').trim();
+        if (!text) return [];
+        const ext = (fileName || '').split('.').pop().toLowerCase();
+
+        // 1. JSON support
+        if (ext === 'json' || text.startsWith('{') || text.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
+            if (list) {
+              return list.map(item => ({
+                selected: true,
+                type: item.type || (item.formula ? 'Formula' : 'Concept'),
+                title: String(item.title || item.question || item.term || 'Untitled Note').trim(),
+                formula: String(item.formula || '').trim(),
+                answer: String(item.answer || item.explanation || item.definition || '').trim(),
+                tags: Array.isArray(item.tags) ? item.tags : ['imported']
+              })).filter(c => c.title && (c.answer || c.formula));
+            }
+          } catch (_) {
+            // Fall back to line parser
+          }
+        }
+
+        // 2. CSV support
+        if (ext === 'csv') {
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          const csvCards = [];
+          lines.forEach((line, index) => {
+            const parts = line.split(',').map(p => p.trim().replace(/^"|"$/g, ''));
+            if (index === 0 && parts.some(p => ['title', 'question', 'term', 'subject', 'formula', 'answer'].includes(p.toLowerCase()))) {
+              return;
+            }
+            if (parts.length >= 3) {
+              csvCards.push({
+                selected: true,
+                type: parts[1] ? 'Formula' : 'Definition',
+                title: parts[0],
+                formula: parts[1],
+                answer: parts.slice(2).join(', '),
+                tags: ['csv']
+              });
+            } else if (parts.length === 2) {
+              csvCards.push({
+                selected: true,
+                type: 'Definition',
+                title: parts[0],
+                formula: '',
+                answer: parts[1],
+                tags: ['csv']
+              });
+            }
+          });
+          if (csvCards.length > 0) return csvCards;
+        }
+
+        // 3. Smart Markdown / Plain Text Parser
+        const lines = text.split(/\r?\n/);
+        const cards = [];
+        let heading = null;
+        let bodyBuffer = [];
+        let pendingQuestion = null;
+
+        const flushBlock = () => {
+          if (heading && bodyBuffer.length > 0) {
+            const first = bodyBuffer[0].trim();
+            const isFormula = /[=+\-*/×÷√^→]/.test(first) && first.length < 100;
+            cards.push({
+              selected: true,
+              type: isFormula ? 'Formula' : 'Concept',
+              title: heading,
+              formula: isFormula ? first : '',
+              answer: isFormula && bodyBuffer.length > 1
+                ? bodyBuffer.slice(1).join('\n').trim()
+                : bodyBuffer.join('\n').trim(),
+              tags: ['notes']
+            });
+          }
+          heading = null;
+          bodyBuffer = [];
+        };
+
+        lines.forEach(rawLine => {
+          const line = rawLine.trim();
+          if (!line) return;
+
+          // Markdown heading: ## Topic
+          const hMatch = line.match(/^#{1,4}\s+(.+)$/);
+          if (hMatch) {
+            flushBlock();
+            pendingQuestion = null;
+            heading = hMatch[1].trim();
+            return;
+          }
+
+          // Q: / A: pairs
+          const qMatch = line.match(/^(?:Q|Question)\s*[:.-]\s*(.+)$/i);
+          if (qMatch) {
+            flushBlock();
+            pendingQuestion = qMatch[1].trim();
+            return;
+          }
+          const aMatch = line.match(/^(?:A|Answer)\s*[:.-]\s*(.+)$/i);
+          if (aMatch && pendingQuestion) {
+            cards.push({
+              selected: true,
+              type: 'Q&A',
+              title: pendingQuestion,
+              formula: '',
+              answer: aMatch[1].trim(),
+              tags: ['q-and-a']
+            });
+            pendingQuestion = null;
+            return;
+          }
+
+          const clean = line.replace(/^(?:[-*•▪]+|\d+[.)])\s+/, '');
+
+          // "Term : Definition"
+          const colonMatch = clean.match(/^([^:]{2,70}?)\s*:\s*(.{3,})$/);
+          // "Formula Name = Expression"
+          const eqMatch = clean.match(/^([A-Za-z][A-Za-z0-9\s'()/-]{2,55}?)\s*=\s*(.{2,})$/);
+
+          if (!heading && colonMatch && !/^https?$/i.test(colonMatch[1].trim())) {
+            const rhs = colonMatch[2].trim();
+            const isFormula = /[=+\-*/×÷√^]/.test(rhs) && rhs.length < 90;
+            cards.push({
+              selected: true,
+              type: isFormula ? 'Formula' : 'Definition',
+              title: colonMatch[1].trim(),
+              formula: isFormula ? rhs : '',
+              answer: rhs,
+              tags: ['notes']
+            });
+          } else if (!heading && eqMatch) {
+            const lhs = eqMatch[1].trim();
+            const rhs = eqMatch[2].trim();
+            cards.push({
+              selected: true,
+              type: 'Formula',
+              title: lhs,
+              formula: `${lhs} = ${rhs}`,
+              answer: `Formula for ${lhs}.`,
+              tags: ['formula']
+            });
+          } else if (heading) {
+            bodyBuffer.push(clean);
+          } else if (clean.length >= 10) {
+            const shortTitle = clean.length > 54
+              ? clean.slice(0, 51).replace(/\s+\S*$/, '') + '...'
+              : clean;
+            cards.push({
+              selected: true,
+              type: 'Concept',
+              title: shortTitle,
+              formula: '',
+              answer: clean,
+              tags: ['notes']
+            });
+          }
+        });
+
+        flushBlock();
+        return cards;
+      }
+
+      function renderPreviewCandidates() {
+        const box = document.getElementById('previewSection');
+        const list = document.getElementById('previewItemsList');
+        const label = document.getElementById('previewCountLabel');
+        const importBtn = document.getElementById('confirmImportBtn');
+
+        if (extractedCandidates.length === 0) {
+          box.classList.remove('visible');
+          importBtn.disabled = true;
+          importBtn.textContent = 'Import Selected Cards';
+          return;
+        }
+
+        box.classList.add('visible');
+        const selectedCount = extractedCandidates.filter(c => c.selected).length;
+        label.textContent = `${extractedCandidates.length} card${extractedCandidates.length === 1 ? '' : 's'} detected (${selectedCount} selected)`;
+        importBtn.disabled = selectedCount === 0;
+        importBtn.textContent = `Import ${selectedCount} Selected Card${selectedCount === 1 ? '' : 's'}`;
+
+        list.innerHTML = '';
+        extractedCandidates.forEach((cand, idx) => {
+          const item = document.createElement('label');
+          item.className = 'preview-card';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = cand.selected;
+          cb.addEventListener('change', () => {
+            extractedCandidates[idx].selected = cb.checked;
+            renderPreviewCandidates();
+          });
+
+          const info = document.createElement('div');
+          info.style.cssText = 'flex:1;min-width:0;';
+          info.innerHTML = `
+            <div style="font-weight:800;font-size:0.9rem;color:var(--ink-primary);">${escapeHtml(cand.title)}</div>
+            ${cand.formula ? `<div style="font-family:var(--font-mono);font-size:0.8rem;color:#92400E;margin-top:2px;">${escapeHtml(cand.formula)}</div>` : ''}
+            <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">${escapeHtml(cand.answer)}</div>
+          `;
+
+          item.appendChild(cb);
+          item.appendChild(info);
+          list.appendChild(item);
+        });
+      }
+
+      function switchUploadTab(mode) {
+        const tabFile = document.getElementById('tabBtnFile');
+        const tabPaste = document.getElementById('tabBtnPaste');
+        const paneFile = document.getElementById('paneFile');
+        const panePaste = document.getElementById('panePaste');
+
+        if (mode === 'file') {
+          tabFile.classList.add('active');
+          tabFile.setAttribute('aria-selected', 'true');
+          tabPaste.classList.remove('active');
+          tabPaste.setAttribute('aria-selected', 'false');
+          paneFile.style.display = 'block';
+          panePaste.style.display = 'none';
+        } else {
+          tabPaste.classList.add('active');
+          tabPaste.setAttribute('aria-selected', 'true');
+          tabFile.classList.remove('active');
+          tabFile.setAttribute('aria-selected', 'false');
+          panePaste.style.display = 'block';
+          paneFile.style.display = 'none';
+        }
+      }
+
+      function openUploadModal() {
+        extractedCandidates = [];
+        document.getElementById('nativeFileInput').value = '';
+        document.getElementById('pasteNotesInput').value = '';
+        document.getElementById('importSubjectInput').value =
+          state.activeSubject !== 'All Subjects'
+            ? state.activeSubject
+            : (state.subjects[0] ? state.subjects[0].name : '');
+        renderSubjectChips('importSubjectChips', 'importSubjectInput');
+        renderPreviewCandidates();
+        switchUploadTab('file');
+        document.getElementById('uploadModal').classList.add('open');
+      }
+
+      function closeUploadModal() {
+        document.getElementById('uploadModal').classList.remove('open');
+      }
+
+      /* ========================================================================
+         8. UTILITIES
+         ======================================================================== */
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2600);
+      }
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ========================================================================
+         9. EVENT BINDINGS
+         ======================================================================== */
+      function init() {
+        loadState();
+        renderAll();
+
+        // Header Buttons
+        document.getElementById('openAddCardBtn').addEventListener('click', () => openCardModal(null));
+        document.getElementById('openUploadModalBtn').addEventListener('click', openUploadModal);
+        document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+        document.getElementById('toggleSelfTestBtn').addEventListener('click', () => {
+          state.selfTestMode = !state.selfTestMode;
+          state.revealedIds.clear();
+          const btn = document.getElementById('toggleSelfTestBtn');
+          const lbl = document.getElementById('selfTestLabel');
+          const strip = document.getElementById('selfTestStrip');
+          btn.setAttribute('aria-pressed', String(state.selfTestMode));
+          if (state.selfTestMode) {
+            btn.classList.add('btn-amber-active');
+            lbl.textContent = 'Exit Self-Test Mode';
+            strip.classList.add('visible');
+          } else {
+            btn.classList.remove('btn-amber-active');
+            lbl.textContent = 'Self-Test Mode (Hide Answers)';
+            strip.classList.remove('visible');
+          }
+          renderCards();
+        });
+
+        document.getElementById('rehideBtn').addEventListener('click', () => {
+          state.revealedIds.clear();
+          renderCards();
+          showToast('All answers re-hidden.');
+        });
+
+        // Search & Filter Controls
+        const searchInput = document.getElementById('searchInput');
+        const searchClearBtn = document.getElementById('searchClearBtn');
+
+        searchInput.addEventListener('input', () => {
+          state.searchQuery = searchInput.value;
+          searchClearBtn.style.display = state.searchQuery ? 'inline-flex' : 'none';
+          renderCards();
+        });
+
+        searchClearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          state.searchQuery = '';
+          searchClearBtn.style.display = 'none';
+          renderCards();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.statusFilter = btn.getAttribute('data-status');
+            renderCards();
+          });
+        });
+
+        // Two-Tap Clear Sample Cards Button
+        document.getElementById('clearSamplesBtn').addEventListener('click', () => {
+          if (!pendingClearSamples) {
+            pendingClearSamples = true;
+            renderCards();
+            setTimeout(() => {
+              if (pendingClearSamples) {
+                pendingClearSamples = false;
+                renderCards();
+              }
+            }, 3500);
+            return;
+          }
+          state.cards = state.cards.filter(c => !c.isSample);
+          pendingClearSamples = false;
+          persistState();
+          renderAll();
+          showToast('Starter sample cards removed.');
+        });
+
+        // Add / Edit Card Modal Events
+        document.getElementById('closeCardModalBtn').addEventListener('click', closeCardModal);
+        document.getElementById('cancelCardModalBtn').addEventListener('click', closeCardModal);
+        document.getElementById('cardSubjectInput').addEventListener('input', () => {
+          renderSubjectChips('cardSubjectChips', 'cardSubjectInput');
+        });
+
+        document.getElementById('cardForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editCardId').value;
+          const subject = ensureSubject(document.getElementById('cardSubjectInput').value);
+          const type = document.getElementById('cardTypeSelect').value;
+          const title = document.getElementById('cardTitleInput').value.trim();
+          const formula = document.getElementById('cardFormulaInput').value.trim();
+          const answer = document.getElementById('cardAnswerInput').value.trim();
+          const tags = document.getElementById('cardTagsInput').value
+            .split(',')
+            .map(t => t.trim().replace(/^#/, ''))
+            .filter(Boolean);
+
+          if (!title || !answer) return;
+
+          if (editId) {
+            const idx = state.cards.findIndex(c => c.id === editId);
+            if (idx !== -1) {
+              state.cards[idx] = {
+                ...state.cards[idx],
+                subject,
+                type,
+                title,
+                formula,
+                answer,
+                tags,
+                isSample: false
+              };
+              showToast('Study card updated!');
+            }
+          } else {
+            state.cards.unshift({
+              id: 'card-' + Date.now(),
+              isSample: false,
+              subject,
+              type,
+              title,
+              formula,
+              answer,
+              tags,
+              mastered: false
+            });
+            showToast(`Added card to "${subject}"!`);
+          }
+
+          persistState();
+          closeCardModal();
+          renderAll();
+        });
+
+        // Subject Manager Modal Events
+        document.getElementById('closeSubjectModalBtn').addEventListener('click', closeSubjectModal);
+        document.getElementById('doneSubjectModalBtn').addEventListener('click', closeSubjectModal);
+        document.getElementById('cancelSubjEditBtn').addEventListener('click', resetSubjectForm);
+
+        document.getElementById('subjectForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const rawName = document.getElementById('subjectNameInput').value.trim();
+          const oldName = document.getElementById('editingSubjectOldName').value;
+          if (!rawName) return;
+
+          if (oldName) {
+            const conflict = state.subjects.some(
+              s => s.name !== oldName && s.name.toLowerCase() === rawName.toLowerCase()
+            );
+            if (conflict) {
+              showToast('Another subject already uses that name.');
+              return;
+            }
+            const target = state.subjects.find(s => s.name === oldName);
+            if (target) {
+              target.name = rawName;
+              target.colorId = selectedColorId;
+            }
+            state.cards.forEach(c => {
+              if (c.subject === oldName) c.subject = rawName;
+            });
+            if (state.activeSubject === oldName) {
+              state.activeSubject = rawName;
+            }
+            persistState();
+            renderAll();
+            resetSubjectForm();
+            renderManageSubjectsList();
+            showToast(`Saved "${rawName}"!`);
+          } else {
+            const exists = state.subjects.some(s => s.name.toLowerCase() === rawName.toLowerCase());
+            if (exists) {
+              showToast('That subject already exists!');
+              return;
+            }
+            state.subjects.push({ name: rawName, colorId: selectedColorId });
+            state.activeSubject = rawName;
+            persistState();
+            renderAll();
+            resetSubjectForm();
+            renderManageSubjectsList();
+            showToast(`Created subject "${rawName}"!`);
+          }
+        });
+
+        // Upload / Paste Notes Modal Events
+        document.getElementById('closeUploadModalBtn').addEventListener('click', closeUploadModal);
+        document.getElementById('cancelUploadModalBtn').addEventListener('click', closeUploadModal);
+        document.getElementById('tabBtnFile').addEventListener('click', () => switchUploadTab('file'));
+        document.getElementById('tabBtnPaste').addEventListener('click', () => switchUploadTab('paste'));
+
+        document.getElementById('importSubjectInput').addEventListener('input', () => {
+          renderSubjectChips('importSubjectChips', 'importSubjectInput');
+        });
+
+        document.getElementById('nativeFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          const subjInput = document.getElementById('importSubjectInput');
+          if (!subjInput.value.trim()) {
+            const cleanFileName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+            if (cleanFileName) {
+              subjInput.value = cleanFileName;
+              renderSubjectChips('importSubjectChips', 'importSubjectInput');
+            }
+          }
+
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            const content = evt.target ? evt.target.result : '';
+            extractedCandidates = parseNotesIntoCards(content, file.name);
+            renderPreviewCandidates();
+            if (extractedCandidates.length > 0) {
+              showToast(`Extracted ${extractedCandidates.length} card${extractedCandidates.length === 1 ? '' : 's'} from ${file.name}!`);
+            } else {
+              showToast('No structured notes found in that file.');
+            }
+          };
+          reader.onerror = () => {
+            showToast('Could not read file—try pasting the text in the Paste tab.');
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('loadSamplePasteBtn').addEventListener('click', () => {
+          document.getElementById('pasteNotesInput').value =
+`## Ohm's Law
+V = I × R
+Voltage (V) equals Current (I) multiplied by Resistance (R).
+
+Photosynthesis : Process by which green plants convert light energy into chemical energy stored in glucose.
+Q: What is the powerhouse of the cell?
+A: Mitochondria, which generates ATP through cellular respiration.
+Area of a Circle = πr²`;
+          extractedCandidates = parseNotesIntoCards(document.getElementById('pasteNotesInput').value, 'sample.md');
+          renderPreviewCandidates();
+        });
+
+        document.getElementById('extractPasteBtn').addEventListener('click', () => {
+          const raw = document.getElementById('pasteNotesInput').value;
+          extractedCandidates = parseNotesIntoCards(raw, 'pasted.txt');
+          renderPreviewCandidates();
+          if (extractedCandidates.length === 0) {
+            showToast('Paste a few lines of notes first.');
+          } else {
+            showToast(`Extracted ${extractedCandidates.length} study card${extractedCandidates.length === 1 ? '' : 's'}!`);
+          }
+        });
+
+        document.getElementById('selectAllPreviewBtn').addEventListener('click', () => {
+          extractedCandidates.forEach(c => { c.selected = true; });
+          renderPreviewCandidates();
+        });
+
+        document.getElementById('clearAllPreviewBtn').addEventListener('click', () => {
+          extractedCandidates.forEach(c => { c.selected = false; });
+          renderPreviewCandidates();
+        });
+
+        document.getElementById('confirmImportBtn').addEventListener('click', () => {
+          const chosen = extractedCandidates.filter(c => c.selected);
+          if (chosen.length === 0) return;
+
+          const typedSubject = document.getElementById('importSubjectInput').value.trim();
+          const targetSubject = ensureSubject(
+            typedSubject || (state.activeSubject !== 'All Subjects' ? state.activeSubject : 'Imported Notes')
+          );
+
+          const stamp = Date.now();
+          const created = chosen.map((c, idx) => ({
+            id: `imp-${stamp}-${idx}`,
+            isSample: false,
+            subject: targetSubject,
+            type: c.type || 'Concept',
+            title: c.title,
+            formula: c.formula || '',
+            answer: c.answer || c.formula || '',
+            tags: c.tags || ['imported'],
+            mastered: false
+          }));
+
+          state.cards = [...created, ...state.cards];
+          state.activeSubject = targetSubject;
+          persistState();
+          renderAll();
+          closeUploadModal();
+          showToast(`Imported ${created.length} card${created.length === 1 ? '' : 's'} into "${targetSubject}"!`);
+        });
+
+        // Close modals when tapping outside the modal card
+        ['cardModal', 'subjectModal', 'uploadModal'].forEach(id => {
+          document.getElementById(id).addEventListener('click', (e) => {
+            if (e.target.id === id) {
+              document.getElementById(id).classList.remove('open');
+            }
+          });
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
